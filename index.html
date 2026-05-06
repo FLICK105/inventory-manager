@@ -1,0 +1,2037 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Centre Inventory Management System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Offline Status Badge */
+        .offline-status {
+            position: fixed;
+            top: 0;
+            right: 20px;
+            padding: 0.5rem 1rem;
+            border-radius: 0 0 5px 5px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            z-index: 1001;
+            display: none;
+            animation: slideDown 0.3s ease;
+        }
+
+        .offline-status.online {
+            background-color: #48bb78;
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .offline-status.offline {
+            background-color: #f56565;
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        @keyframes slideDown {
+            from {
+                transform: translateY(-100%);
+            }
+            to {
+                transform: translateY(0);
+            }
+        }
+
+        /* Navigation */
+        .navbar {
+            width: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .navbar-brand h1 {
+            font-size: 1.8rem;
+            margin-bottom: 1rem;
+        }
+
+        .nav-menu {
+            display: flex;
+            list-style: none;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .nav-link {
+            color: white;
+            text-decoration: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            display: inline-block;
+            font-size: 0.95rem;
+            border: 2px solid transparent;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            background-color: rgba(255,255,255,0.2);
+            transform: translateY(-2px);
+            border: 2px solid rgba(255,255,255,0.3);
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 2rem;
+            overflow-y: auto;
+        }
+
+        .section {
+            display: none;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .section h2 {
+            color: #667eea;
+            margin-bottom: 1.5rem;
+            font-size: 2rem;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 0.5rem;
+        }
+
+        /* Dashboard */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stats-card {
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            text-align: center;
+            border-left: 5px solid #667eea;
+            transition: all 0.3s ease;
+        }
+
+        .stats-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+        }
+
+        .stats-card h3 {
+            color: #666;
+            font-size: 0.95rem;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .recent-activity {
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .activity-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .activity-item {
+            padding: 1rem;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .activity-item:last-child {
+            border-bottom: none;
+        }
+
+        .activity-time {
+            color: #999;
+            font-size: 0.85rem;
+        }
+
+        /* Forms */
+        .section-toolbar {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .filter-input {
+            padding: 0.6rem 1rem;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 0.95rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .filter-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-container {
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            border-left: 5px solid #667eea;
+        }
+
+        .form-container.hidden {
+            display: none;
+        }
+
+        .form-container h3 {
+            color: #667eea;
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 0.95rem;
+            transition: border-color 0.3s ease;
+            font-family: inherit;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 5px rgba(102, 126, 234, 0.3);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 0.7rem 1.5rem;
+            border: none;
+            border-radius: 5px;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-primary {
+            background-color: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-success {
+            background-color: #48bb78;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background-color: #38a169;
+        }
+
+        .btn-secondary {
+            background-color: #cbd5e0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background-color: #a0aec0;
+        }
+
+        .btn-danger {
+            background-color: #f56565;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background-color: #e53e3e;
+        }
+
+        .btn-small {
+            padding: 0.4rem 0.8rem;
+            font-size: 0.85rem;
+        }
+
+        /* Tables */
+        .list-container {
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow-x: auto;
+        }
+
+        .list-container h3 {
+            color: #667eea;
+            margin-bottom: 1.5rem;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table thead {
+            background-color: #667eea;
+            color: white;
+        }
+
+        .data-table th {
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        .data-table td {
+            padding: 1rem;
+            border-bottom: 1px solid #eee;
+        }
+
+        .data-table tbody tr {
+            transition: all 0.2s ease;
+        }
+
+        .data-table tbody tr:hover {
+            background-color: #f9f9f9;
+        }
+
+        .data-table a {
+            color: #667eea;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .data-table a:hover {
+            text-decoration: underline;
+        }
+
+        /* Status Badges */
+        .badge {
+            display: inline-block;
+            padding: 0.4rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .badge-active {
+            background-color: #c6f6d5;
+            color: #22543d;
+        }
+
+        .badge-inactive {
+            background-color: #fed7d7;
+            color: #742a2a;
+        }
+
+        .badge-maintenance {
+            background-color: #feebc8;
+            color: #7c2d12;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.7);
+        }
+
+        .modal.active {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 10px;
+            max-width: 80%;
+            max-height: 80vh;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .modal-content img {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .close {
+            position: absolute;
+            right: 1.5rem;
+            top: 1.5rem;
+            font-size: 2rem;
+            font-weight: bold;
+            color: #999;
+            cursor: pointer;
+            transition: color 0.3s ease;
+        }
+
+        .close:hover {
+            color: #333;
+        }
+
+        /* Rack Visualization */
+        .rack-visualization {
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .rack {
+            border: 3px solid #667eea;
+            border-radius: 5px;
+            padding: 1rem;
+            max-width: 400px;
+            margin: 1rem 0;
+        }
+
+        .rack-title {
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 1rem;
+            font-size: 1.1rem;
+        }
+
+        .rack-unit {
+            border: 1px solid #ddd;
+            padding: 0.75rem;
+            margin-bottom: 0.5rem;
+            border-radius: 3px;
+            background-color: #f9f9f9;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+        }
+
+        .rack-unit.occupied {
+            background-color: #c6f6d5;
+            border-color: #48bb78;
+        }
+
+        .rack-unit.empty {
+            background-color: #f0f0f0;
+        }
+
+        .ru-label {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .navbar {
+                padding: 1rem;
+            }
+            
+            .navbar-brand h1 {
+                font-size: 1.3rem;
+                margin-bottom: 0.5rem;
+            }
+            
+            .nav-menu {
+                gap: 0.25rem;
+            }
+            
+            .nav-link {
+                padding: 0.4rem 0.8rem;
+                font-size: 0.8rem;
+            }
+            
+            .main-content {
+                padding: 1rem;
+            }
+            
+            .section h2 {
+                font-size: 1.5rem;
+            }
+            
+            .dashboard-grid {
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+                gap: 1rem;
+            }
+            
+            .stats-card {
+                padding: 1rem;
+            }
+            
+            .stat-number {
+                font-size: 1.8rem;
+            }
+            
+            .data-table {
+                font-size: 0.85rem;
+            }
+            
+            .data-table th,
+            .data-table td {
+                padding: 0.6rem;
+            }
+            
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Offline Status Badge -->
+        <div id="offlineStatus" class="offline-status online">
+            <span>🟢 Online</span>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="navbar">
+            <div class="navbar-brand">
+                <h1>🏢 Data Centre Inventory Manager</h1>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="#" onclick="showDashboard(event)" class="nav-link active">Dashboard</a></li>
+                <li><a href="#" onclick="showInward(event)" class="nav-link">📥 Inward</a></li>
+                <li><a href="#" onclick="showOutward(event)" class="nav-link">📤 Outward</a></li>
+                <li><a href="#" onclick="showDevices(event)" class="nav-link">🖥️ Devices</a></li>
+                <li><a href="#" onclick="showRacks(event)" class="nav-link">🗂️ Racks</a></li>
+                <li><a href="#" onclick="showCables(event)" class="nav-link">🔌 Cables</a></li>
+                <li><a href="#" onclick="showLogs(event)" class="nav-link">📊 Logs</a></li>
+            </ul>
+        </nav>
+
+        <main class="main-content">
+            <!-- Dashboard Section -->
+            <section id="dashboard" class="section active">
+                <h2>📊 Dashboard</h2>
+                <div class="dashboard-grid">
+                    <div class="stats-card">
+                        <h3>Total Devices</h3>
+                        <p class="stat-number" id="totalDevices">0</p>
+                    </div>
+                    <div class="stats-card">
+                        <h3>Devices in Racks</h3>
+                        <p class="stat-number" id="devicesInRacks">0</p>
+                    </div>
+                    <div class="stats-card">
+                        <h3>Inward This Month</h3>
+                        <p class="stat-number" id="inwardMonth">0</p>
+                    </div>
+                    <div class="stats-card">
+                        <h3>Outward This Month</h3>
+                        <p class="stat-number" id="outwardMonth">0</p>
+                    </div>
+                    <div class="stats-card">
+                        <h3>Total Cables</h3>
+                        <p class="stat-number" id="totalCables">0</p>
+                    </div>
+                </div>
+                <div class="recent-activity">
+                    <h3>Recent Activity</h3>
+                    <div id="recentActivityList" class="activity-list"></div>
+                </div>
+            </section>
+
+            <!-- Inward Section -->
+            <section id="inward" class="section">
+                <h2>📥 Inward Device Tracking</h2>
+                <div class="section-toolbar">
+                    <button class="btn btn-primary" onclick="showInwardForm()">+ New Inward Entry</button>
+                </div>
+
+                <!-- Inward Form -->
+                <div id="inwardFormContainer" class="form-container hidden">
+                    <h3>Record New Inward Device</h3>
+                    <form id="inwardForm" onsubmit="submitInwardForm(event)">
+                        <div class="form-group">
+                            <label>Device Name/Model:</label>
+                            <input type="text" id="deviceName" required placeholder="e.g., Dell PowerEdge R750">
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Serial Number:</label>
+                                <input type="text" id="serialNumber" required placeholder="Device Serial Number">
+                            </div>
+                            <div class="form-group">
+                                <label>Device Type:</label>
+                                <select id="deviceType" required>
+                                    <option value="">Select Type</option>
+                                    <option value="server">Server</option>
+                                    <option value="switch">Network Switch</option>
+                                    <option value="storage">Storage</option>
+                                    <option value="ups">UPS</option>
+                                    <option value="firewall">Firewall</option>
+                                    <option value="router">Router</option>
+                                    <option value="other">Other</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Quantity:</label>
+                                <input type="number" id="quantity" required value="1" min="1">
+                            </div>
+                            <div class="form-group">
+                                <label>Vendor/Supplier:</label>
+                                <input type="text" id="vendor" placeholder="Supplier Name">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Device Location (Hall/Building/Row):</label>
+                            <input type="text" id="deviceLocation" placeholder="e.g., Hall-A, Building-1, Row-3">
+                        </div>
+                        <div class="form-group">
+                            <label>Description:</label>
+                            <textarea id="description" placeholder="Device specifications and details"></textarea>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Upload Device Image:</label>
+                                <input type="file" id="deviceImage" accept="image/*">
+                            </div>
+                            <div class="form-group">
+                                <label>Upload Soft Copy (Datasheet/Certificate):</label>
+                                <input type="file" id="softCopy" accept=".pdf,.doc,.docx,.xlsx,.txt">
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-success">Save Inward Entry</button>
+                            <button type="button" class="btn btn-secondary" onclick="hideInwardForm()">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Inward List -->
+                <div class="list-container">
+                    <h3>Inward Entries</h3>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Device Name</th>
+                                <th>Serial No.</th>
+                                <th>Type</th>
+                                <th>Qty</th>
+                                <th>Location</th>
+                                <th>Vendor</th>
+                                <th>Image</th>
+                                <th>Document</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inwardList">
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Outward Section -->
+            <section id="outward" class="section">
+                <h2>📤 Outward Device Tracking</h2>
+                <div class="section-toolbar">
+                    <button class="btn btn-primary" onclick="showOutwardForm()">+ New Outward Entry</button>
+                    <input type="date" id="outwardFilterDate" onchange="filterOutwardByDate()" class="filter-input">
+                </div>
+
+                <!-- Outward Form -->
+                <div id="outwardFormContainer" class="form-container hidden">
+                    <h3>Record Device Outward</h3>
+                    <form id="outwardForm" onsubmit="submitOutwardForm(event)">
+                        <div class="form-group">
+                            <label>Select Device from Inward:</label>
+                            <select id="inwardDeviceSelect" required onchange="loadInwardDeviceDetails()">
+                                <option value="">Select a device</option>
+                            </select>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Device Name:</label>
+                                <input type="text" id="outwardDeviceName" readonly>
+                            </div>
+                            <div class="form-group">
+                                <label>Serial Number:</label>
+                                <input type="text" id="outwardSerialNumber" readonly>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Outward Date:</label>
+                                <input type="date" id="outwardDate" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Outward Reason:</label>
+                                <select id="outwardReason" required>
+                                    <option value="">Select Reason</option>
+                                    <option value="disposal">Disposal</option>
+                                    <option value="return">Return to Vendor</option>
+                                    <option value="repair">Repair/Maintenance</option>
+                                    <option value="upgrade">Upgrade</option>
+                                    <option value="relocation">Relocation</option>
+                                    <option value="other">Other</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Notes/Comments:</label>
+                            <textarea id="outwardNotes" placeholder="Additional details about the outward movement"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Recipient/Department:</label>
+                            <input type="text" id="recipient" placeholder="Name or department receiving the device">
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-success">Record Outward</button>
+                            <button type="button" class="btn btn-secondary" onclick="hideOutwardForm()">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Outward List -->
+                <div class="list-container">
+                    <h3>Outward History</h3>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Outward Date</th>
+                                <th>Device Name</th>
+                                <th>Serial No.</th>
+                                <th>Inward Date</th>
+                                <th>Reason</th>
+                                <th>Recipient</th>
+                                <th>Notes</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="outwardList">
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Devices & Rack Management Section -->
+            <section id="devices" class="section">
+                <h2>🖥️ Device Management & Rack Assignment</h2>
+                <div class="section-toolbar">
+                    <button class="btn btn-primary" onclick="showDeviceRackForm()">+ Assign Device to Rack</button>
+                </div>
+
+                <!-- Device Rack Assignment Form -->
+                <div id="deviceRackFormContainer" class="form-container hidden">
+                    <h3>Assign Device to Rack</h3>
+                    <form id="deviceRackForm" onsubmit="submitDeviceRackForm(event)">
+                        <div class="form-group">
+                            <label>Select Device:</label>
+                            <select id="assignDeviceSelect" required onchange="loadAssignDeviceDetails()">
+                                <option value="">Select a device</option>
+                            </select>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Device Name:</label>
+                                <input type="text" id="assignDeviceName" readonly>
+                            </div>
+                            <div class="form-group">
+                                <label>Serial Number:</label>
+                                <input type="text" id="assignSerialNumber" readonly>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Rack Number:</label>
+                                <input type="text" id="rackNumber" required placeholder="e.g., RACK-A1">
+                            </div>
+                            <div class="form-group">
+                                <label>Rack Unit (RU) Position:</label>
+                                <input type="number" id="ruPosition" required min="1" placeholder="Starting RU position">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Rack Unit Height (RU):</label>
+                                <input type="number" id="ruHeight" required min="1" value="1" placeholder="Height in RUs">
+                            </div>
+                            <div class="form-group">
+                                <label>Device Status:</label>
+                                <select id="deviceStatus" required>
+                                    <option value="active">Active</option>
+                                    <option value="inactive">Inactive</option>
+                                    <option value="maintenance">Under Maintenance</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Physical Location in Data Centre (Building/Hall/Row/Aisle):</label>
+                            <input type="text" id="rackLocation" required placeholder="e.g., Building-A/Hall-1/Row-3/Aisle-B">
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-success">Assign to Rack</button>
+                            <button type="button" class="btn btn-secondary" onclick="hideDeviceRackForm()">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Devices in Racks List -->
+                <div class="list-container">
+                    <h3>Devices in Racks</h3>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Device Name</th>
+                                <th>Serial No.</th>
+                                <th>Rack No.</th>
+                                <th>RU Position</th>
+                                <th>Location</th>
+                                <th>Status</th>
+                                <th>Assigned Date</th>
+                                <th>Image</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="devicesList">
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Racks Section -->
+            <section id="racks" class="section">
+                <h2>🗂️ Rack Layout & Visualization</h2>
+                <div class="section-toolbar">
+                    <label>Select Rack:</label>
+                    <select id="rackSelector" onchange="displayRackLayout()" class="filter-input">
+                        <option value="">Choose a rack</option>
+                    </select>
+                </div>
+                <div id="rackVisualization" class="rack-visualization">
+                    <!-- Rack layout will be displayed here -->
+                </div>
+            </section>
+
+            <!-- Cables Section -->
+            <section id="cables" class="section">
+                <h2>🔌 Cable Management & Tracking</h2>
+                <div class="section-toolbar">
+                    <button class="btn btn-primary" onclick="showCableForm()">+ New Cable Entry</button>
+                </div>
+
+                <!-- Cable Form -->
+                <div id="cableFormContainer" class="form-container hidden">
+                    <h3>Record New Cable</h3>
+                    <form id="cableForm" onsubmit="submitCableForm(event)">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Cable Type:</label>
+                                <select id="cableType" required>
+                                    <option value="">Select Type</option>
+                                    <option value="ethernet">Ethernet (Cat5e/Cat6/Cat6a)</option>
+                                    <option value="fiber">Fiber Optic</option>
+                                    <option value="power">Power Cable</option>
+                                    <option value="serial">Serial Cable</option>
+                                    <option value="sas">SAS Cable</option>
+                                    <option value="hdmi">HDMI</option>
+                                    <option value="usb">USB</option>
+                                    <option value="coax">Coaxial</option>
+                                    <option value="other">Other</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Cable ID/Label:</label>
+                                <input type="text" id="cableId" required placeholder="e.g., CBL-ETH-001">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Length (meters):</label>
+                                <input type="number" id="cableLength" required min="0.5" step="0.5" placeholder="Cable length">
+                            </div>
+                            <div class="form-group">
+                                <label>Color:</label>
+                                <input type="text" id="cableColor" placeholder="e.g., Blue, Yellow, Red">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>From Location (Source Device/Port):</label>
+                            <input type="text" id="cableFromLocation" required placeholder="e.g., Switch-A/Port-1 or Device-Serial/Port">
+                        </div>
+                        <div class="form-group">
+                            <label>To Location (Destination Device/Port):</label>
+                            <input type="text" id="cableToLocation" required placeholder="e.g., Server-B/Port-1 or Device-Serial/Port">
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Physical Location (Conduit/Tray/Route):</label>
+                                <input type="text" id="cableLocation" required placeholder="e.g., Conduit-A2, Cable-Tray-Row3, Floor-Underfloor">
+                            </div>
+                            <div class="form-group">
+                                <label>Status:</label>
+                                <select id="cableStatus" required>
+                                    <option value="active">Active</option>
+                                    <option value="spare">Spare</option>
+                                    <option value="damaged">Damaged</option>
+                                    <option value="decommissioned">Decommissioned</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Installation Date:</label>
+                            <input type="date" id="installationDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Notes:</label>
+                            <textarea id="cableNotes" placeholder="Additional details about the cable"></textarea>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-success">Save Cable Entry</button>
+                            <button type="button" class="btn btn-secondary" onclick="hideCableForm()">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Cable List -->
+                <div class="list-container">
+                    <h3>Cable Inventory</h3>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Cable ID</th>
+                                <th>Type</th>
+                                <th>Length</th>
+                                <th>Color</th>
+                                <th>From</th>
+                                <th>To</th>
+                                <th>Location</th>
+                                <th>Status</th>
+                                <th>Installation Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cableList">
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Logs Section -->
+            <section id="logs" class="section">
+                <h2>📊 Data Centre Activity Logs</h2>
+                <div class="section-toolbar">
+                    <input type="date" id="logFilterStartDate" class="filter-input">
+                    <span>to</span>
+                    <input type="date" id="logFilterEndDate" class="filter-input">
+                    <button class="btn btn-secondary" onclick="filterLogs()">Filter by Date</button>
+                    <button class="btn btn-secondary" onclick="exportLogs()">📥 Export Report</button>
+                </div>
+                <div class="list-container">
+                    <h3>Activity Log</h3>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Date & Time</th>
+                                <th>Action Type</th>
+                                <th>Device/Cable</th>
+                                <th>Details</th>
+                                <th>User</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logsList">
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Image Modal -->
+    <div id="imageModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeImageModal()">&times;</span>
+            <img id="modalImage" src="" alt="Device Image">
+        </div>
+    </div>
+
+    <!-- Service Worker Registration -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('service-worker.js').then(registration => {
+                console.log('Service Worker registered:', registration);
+            }).catch(error => {
+                console.log('Service Worker registration failed:', error);
+            });
+        }
+    </script>
+
+    <script>
+        const appData = {
+            inwardEntries: [],
+            outwardEntries: [],
+            deviceRackAssignments: [],
+            cableInventory: [],
+            activityLogs: [],
+            currentUser: 'Admin',
+            lastSyncTime: null
+        };
+
+        let isOnline = navigator.onLine;
+
+        window.addEventListener('online', () => {
+            isOnline = true;
+            updateOfflineStatus();
+            syncOfflineData();
+        });
+
+        window.addEventListener('offline', () => {
+            isOnline = false;
+            updateOfflineStatus();
+        });
+
+        function updateOfflineStatus() {
+            const statusBadge = document.getElementById('offlineStatus');
+            if (isOnline) {
+                statusBadge.className = 'offline-status online';
+                statusBadge.innerHTML = '<span>🟢 Online</span>';
+            } else {
+                statusBadge.className = 'offline-status offline';
+                statusBadge.innerHTML = '<span>🔴 Offline Mode</span>';
+            }
+        }
+
+        function syncOfflineData() {
+            const syncTime = new Date().toISOString();
+            appData.lastSyncTime = syncTime;
+            console.log('Data synced at:', syncTime);
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadInitialData();
+            updateDashboard();
+            setTodayDate();
+            updateOfflineStatus();
+        });
+
+        function setTodayDate() {
+            const today = new Date().toISOString().split('T')[0];
+            const dateInputs = document.querySelectorAll('input[type="date"]');
+            dateInputs.forEach(input => {
+                if (!input.value) {
+                    input.value = today;
+                }
+            });
+        }
+
+        function loadInitialData() {
+            const savedData = localStorage.getItem('inventoryData');
+            if (savedData) {
+                Object.assign(appData, JSON.parse(savedData));
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('inventoryData', JSON.stringify(appData));
+            if (isOnline) {
+                syncOfflineData();
+            }
+        }
+
+        function addLog(actionType, device, details) {
+            const logEntry = {
+                timestamp: new Date().toISOString(),
+                actionType: actionType,
+                device: device,
+                details: details,
+                user: appData.currentUser
+            };
+            appData.activityLogs.unshift(logEntry);
+            saveData();
+        }
+
+        function showSection(sectionId, event) {
+            if (event) {
+                event.preventDefault();
+            }
+            const sections = document.querySelectorAll('.section');
+            sections.forEach(section => section.classList.remove('active'));
+            
+            const selectedSection = document.getElementById(sectionId);
+            if (selectedSection) {
+                selectedSection.classList.add('active');
+            }
+            
+            const navLinks = document.querySelectorAll('.nav-link');
+            navLinks.forEach(link => link.classList.remove('active'));
+            if (event && event.target) {
+                event.target.classList.add('active');
+            }
+            
+            window.scrollTo(0, 0);
+        }
+
+        function showDashboard(event) {
+            showSection('dashboard', event);
+            updateDashboard();
+        }
+
+        function showInward(event) {
+            showSection('inward', event);
+            loadInwardList();
+        }
+
+        function showOutward(event) {
+            showSection('outward', event);
+            loadOutwardList();
+            populateInwardDeviceSelect();
+        }
+
+        function showDevices(event) {
+            showSection('devices', event);
+            loadDevicesList();
+            populateAssignDeviceSelect();
+        }
+
+        function showRacks(event) {
+            showSection('racks', event);
+            populateRackSelector();
+        }
+
+        function showCables(event) {
+            showSection('cables', event);
+            loadCableList();
+        }
+
+        function showLogs(event) {
+            showSection('logs', event);
+            loadLogsList();
+        }
+
+        function updateDashboard() {
+            document.getElementById('totalDevices').textContent = appData.inwardEntries.length;
+            document.getElementById('devicesInRacks').textContent = appData.deviceRackAssignments.filter(a => a.status === 'Active').length;
+            document.getElementById('totalCables').textContent = appData.cableInventory.filter(c => c.cableStatus === 'active').length;
+            
+            const thisMonth = getMonthCount(appData.inwardEntries, 'inwardDate');
+            document.getElementById('inwardMonth').textContent = thisMonth;
+            
+            const outwardThisMonth = getMonthCount(appData.outwardEntries, 'outwardDate');
+            document.getElementById('outwardMonth').textContent = outwardThisMonth;
+            
+            loadRecentActivity();
+        }
+
+        function getMonthCount(entries, dateField) {
+            const now = new Date();
+            const currentMonth = now.getMonth();
+            const currentYear = now.getFullYear();
+            
+            return entries.filter(entry => {
+                const entryDate = new Date(entry[dateField] || entry.timestamp);
+                return entryDate.getMonth() === currentMonth && entryDate.getFullYear() === currentYear;
+            }).length;
+        }
+
+        function loadRecentActivity() {
+            const activityList = document.getElementById('recentActivityList');
+            activityList.innerHTML = '';
+            
+            const recentLogs = appData.activityLogs.slice(0, 10);
+            
+            if (recentLogs.length === 0) {
+                activityList.innerHTML = '<p style="text-align: center; color: #999;">No recent activity</p>';
+                return;
+            }
+            
+            recentLogs.forEach(log => {
+                const activityItem = document.createElement('div');
+                activityItem.className = 'activity-item';
+                const timestamp = new Date(log.timestamp);
+                const timeStr = timestamp.toLocaleString();
+                
+                activityItem.innerHTML = `
+                    <div>
+                        <strong>${log.actionType}</strong><br>
+                        <small>${log.device}</small><br>
+                        <small>${log.details}</small>
+                    </div>
+                    <div class="activity-time">${timeStr}</div>
+                `;
+                activityList.appendChild(activityItem);
+            });
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return '-';
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' });
+        }
+
+        function formatDateTime(dateString) {
+            if (!dateString) return '-';
+            const date = new Date(dateString);
+            return date.toLocaleString('en-IN');
+        }
+
+        function openImageModal(imageSrc) {
+            const modal = document.getElementById('imageModal');
+            const modalImage = document.getElementById('modalImage');
+            if (imageSrc && imageSrc !== 'No image') {
+                modalImage.src = imageSrc;
+                modal.classList.add('active');
+            }
+        }
+
+        function closeImageModal() {
+            const modal = document.getElementById('imageModal');
+            modal.classList.remove('active');
+        }
+
+        window.onclick = function(event) {
+            const modal = document.getElementById('imageModal');
+            if (event.target === modal) {
+                closeImageModal();
+            }
+        };
+
+        function readFileAsBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function exportToCSV(data, filename) {
+            if (data.length === 0) {
+                alert('No data to export');
+                return;
+            }
+            
+            const keys = Object.keys(data[0]);
+            let csv = keys.join(',') + '\n';
+            
+            data.forEach(item => {
+                const values = keys.map(key => {
+                    const value = item[key];
+                    if (typeof value === 'string' && value.includes(',')) {
+                        return `"${value}"`;
+                    }
+                    return value || '';
+                });
+                csv += values.join(',') + '\n';
+            });
+            
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            window.URL.revokeObjectURL(url);
+        }
+
+        // INWARD MANAGEMENT
+        function showInwardForm() {
+            document.getElementById('inwardFormContainer').classList.remove('hidden');
+            document.getElementById('inwardForm').reset();
+            setTodayDate();
+        }
+
+        function hideInwardForm() {
+            document.getElementById('inwardFormContainer').classList.add('hidden');
+        }
+
+        async function submitInwardForm(event) {
+            event.preventDefault();
+            
+            const deviceName = document.getElementById('deviceName').value;
+            const serialNumber = document.getElementById('serialNumber').value;
+            const deviceType = document.getElementById('deviceType').value;
+            const quantity = document.getElementById('quantity').value;
+            const vendor = document.getElementById('vendor').value;
+            const deviceLocation = document.getElementById('deviceLocation').value;
+            const description = document.getElementById('description').value;
+            const deviceImageFile = document.getElementById('deviceImage').files[0];
+            const softCopyFile = document.getElementById('softCopy').files[0];
+            
+            let deviceImage = null;
+            let softCopy = null;
+            
+            if (deviceImageFile) {
+                deviceImage = await readFileAsBase64(deviceImageFile);
+            }
+            
+            if (softCopyFile) {
+                softCopy = await readFileAsBase64(softCopyFile);
+            }
+            
+            const inwardEntry = {
+                id: 'INW-' + Date.now(),
+                inwardDate: new Date().toISOString(),
+                deviceName: deviceName,
+                serialNumber: serialNumber,
+                deviceType: deviceType,
+                quantity: quantity,
+                vendor: vendor,
+                deviceLocation: deviceLocation,
+                description: description,
+                deviceImage: deviceImage,
+                deviceImageName: deviceImageFile ? deviceImageFile.name : null,
+                softCopy: softCopy,
+                softCopyName: softCopyFile ? softCopyFile.name : null,
+                status: 'In Stock'
+            };
+            
+            appData.inwardEntries.push(inwardEntry);
+            saveData();
+            addLog('Device Inward', deviceName, `Serial: ${serialNumber}, Qty: ${quantity}, Location: ${deviceLocation}`);
+            
+            hideInwardForm();
+            loadInwardList();
+            updateDashboard();
+            alert('Inward entry recorded successfully!');
+        }
+
+        function loadInwardList() {
+            const inwardList = document.getElementById('inwardList');
+            inwardList.innerHTML = '';
+            
+            if (appData.inwardEntries.length === 0) {
+                inwardList.innerHTML = `<tr><td colspan="10" style="text-align: center; padding: 2rem; color: #999;">No inward entries yet</td></tr>`;
+                return;
+            }
+            
+            appData.inwardEntries.forEach(entry => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${formatDate(entry.inwardDate)}</td>
+                    <td><strong>${entry.deviceName}</strong></td>
+                    <td>${entry.serialNumber}</td>
+                    <td>${entry.deviceType}</td>
+                    <td>${entry.quantity}</td>
+                    <td>${entry.deviceLocation || '-'}</td>
+                    <td>${entry.vendor || '-'}</td>
+                    <td>
+                        ${entry.deviceImage ? `<a onclick="openImageModal('${entry.deviceImage.replace(/'/g, "\\'")}')">View</a>` : 'No image'}
+                    </td>
+                    <td>
+                        ${entry.softCopy ? `<a href="${entry.softCopy}" download="${entry.softCopyName}">Download</a>` : 'No document'}
+                    </td>
+                    <td>
+                        <button class="btn btn-small btn-danger" onclick="deleteInwardEntry('${entry.id}')">Delete</button>
+                    </td>
+                `;
+                inwardList.appendChild(row);
+            });
+        }
+
+        function deleteInwardEntry(id) {
+            if (confirm('Are you sure you want to delete this entry?')) {
+                const index = appData.inwardEntries.findIndex(e => e.id === id);
+                if (index > -1) {
+                    const entry = appData.inwardEntries[index];
+                    appData.inwardEntries.splice(index, 1);
+                    saveData();
+                    addLog('Device Inward Deleted', entry.deviceName, `Serial: ${entry.serialNumber}`);
+                    loadInwardList();
+                    updateDashboard();
+                }
+            }
+        }
+
+        function populateInwardDeviceSelect() {
+            const select = document.getElementById('inwardDeviceSelect');
+            select.innerHTML = '<option value="">Select a device</option>';
+            
+            appData.inwardEntries.forEach(entry => {
+                if (entry.status === 'In Stock') {
+                    const option = document.createElement('option');
+                    option.value = entry.id;
+                    option.textContent = `${entry.deviceName} (${entry.serialNumber})`;
+                    select.appendChild(option);
+                }
+            });
+        }
+
+        function populateAssignDeviceSelect() {
+            const select = document.getElementById('assignDeviceSelect');
+            select.innerHTML = '<option value="">Select a device</option>';
+            
+            appData.inwardEntries.forEach(entry => {
+                const option = document.createElement('option');
+                option.value = entry.id;
+                option.textContent = `${entry.deviceName} (${entry.serialNumber})`;
+                select.appendChild(option);
+            });
+        }
+
+        // OUTWARD MANAGEMENT
+        function showOutwardForm() {
+            document.getElementById('outwardFormContainer').classList.remove('hidden');
+            document.getElementById('outwardForm').reset();
+            setTodayDate();
+            populateInwardDeviceSelect();
+        }
+
+        function hideOutwardForm() {
+            document.getElementById('outwardFormContainer').classList.add('hidden');
+        }
+
+        function loadInwardDeviceDetails() {
+            const inwardDeviceSelect = document.getElementById('inwardDeviceSelect');
+            const selectedId = inwardDeviceSelect.value;
+            
+            if (!selectedId) {
+                document.getElementById('outwardDeviceName').value = '';
+                document.getElementById('outwardSerialNumber').value = '';
+                return;
+            }
+            
+            const entry = appData.inwardEntries.find(e => e.id === selectedId);
+            if (entry) {
+                document.getElementById('outwardDeviceName').value = entry.deviceName;
+                document.getElementById('outwardSerialNumber').value = entry.serialNumber;
+            }
+        }
+
+        function submitOutwardForm(event) {
+            event.preventDefault();
+            
+            const inwardDeviceId = document.getElementById('inwardDeviceSelect').value;
+            const outwardDate = document.getElementById('outwardDate').value;
+            const outwardReason = document.getElementById('outwardReason').value;
+            const outwardNotes = document.getElementById('outwardNotes').value;
+            const recipient = document.getElementById('recipient').value;
+            
+            const inwardEntry = appData.inwardEntries.find(e => e.id === inwardDeviceId);
+            if (!inwardEntry) {
+                alert('Invalid device selected');
+                return;
+            }
+            
+            const outwardEntry = {
+                id: 'OTW-' + Date.now(),
+                inwardId: inwardDeviceId,
+                deviceName: inwardEntry.deviceName,
+                serialNumber: inwardEntry.serialNumber,
+                inwardDate: inwardEntry.inwardDate,
+                outwardDate: new Date(outwardDate).toISOString(),
+                outwardReason: outwardReason,
+                outwardNotes: outwardNotes,
+                recipient: recipient,
+                recordedDate: new Date().toISOString()
+            };
+            
+            appData.outwardEntries.push(outwardEntry);
+            inwardEntry.status = 'Out of Stock';
+            
+            saveData();
+            addLog('Device Outward', inwardEntry.deviceName, `Reason: ${outwardReason}, Recipient: ${recipient}`);
+            
+            hideOutwardForm();
+            loadOutwardList();
+            updateDashboard();
+            alert('Outward entry recorded successfully!');
+        }
+
+        function loadOutwardList() {
+            const outwardList = document.getElementById('outwardList');
+            outwardList.innerHTML = '';
+            
+            if (appData.outwardEntries.length === 0) {
+                outwardList.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 2rem; color: #999;">No outward entries yet</td></tr>`;
+                return;
+            }
+            
+            const sortedEntries = [...appData.outwardEntries].sort((a, b) => 
+                new Date(b.outwardDate) - new Date(a.outwardDate)
+            );
+            
+            sortedEntries.forEach(entry => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${formatDate(entry.outwardDate)}</td>
+                    <td><strong>${entry.deviceName}</strong></td>
+                    <td>${entry.serialNumber}</td>
+                    <td>${formatDate(entry.inwardDate)}</td>
+                    <td>${entry.outwardReason}</td>
+                    <td>${entry.recipient || '-'}</td>
+                    <td>${entry.outwardNotes || '-'}</td>
+                    <td>
+                        <button class="btn btn-small btn-danger" onclick="deleteOutwardEntry('${entry.id}')">Delete</button>
+                    </td>
+                `;
+                outwardList.appendChild(row);
+            });
+        }
+
+        function deleteOutwardEntry(id) {
+            if (confirm('Are you sure you want to delete this outward entry?')) {
+                const index = appData.outwardEntries.findIndex(e => e.id === id);
+                if (index > -1) {
+                    const entry = appData.outwardEntries[index];
+                    
+                    const inwardEntry = appData.inwardEntries.find(e => e.id === entry.inwardId);
+                    if (inwardEntry) {
+                        inwardEntry.status = 'In Stock';
+                    }
+                    
+                    appData.outwardEntries.splice(index, 1);
+                    saveData();
+                    addLog('Device Outward Deleted', entry.deviceName, `Serial: ${entry.serialNumber}`);
+                    loadOutwardList();
+                    updateDashboard();
+                }
+            }
+        }
+
+        function filterOutwardByDate() {
+            const filterDate = document.getElementById('outwardFilterDate').value;
+            if (!filterDate) {
+                loadOutwardList();
+                return;
+            }
+            
+            const outwardList = document.getElementById('outwardList');
+            outwardList.innerHTML = '';
+            
+            const filteredEntries = appData.outwardEntries.filter(entry => {
+                const entryDate = new Date(entry.outwardDate).toISOString().split('T')[0];
+                return entryDate === filterDate;
+            });
+            
+            if (filteredEntries.length === 0) {
+                outwardList.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 2rem; color: #999;">No outward entries for this date</td></tr>`;
+                return;
+            }
+            
+            filteredEntries.forEach(entry => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${formatDate(entry.outwardDate)}</td>
+                    <td><strong>${entry.deviceName}</strong></td>
+                    <td>${entry.serialNumber}</td>
+                    <td>${formatDate(entry.inwardDate)}</td>
+                    <td>${entry.outwardReason}</td>
+                    <td>${entry.recipient || '-'}</td>
+                    <td>${entry.outwardNotes || '-'}</td>
+                    <td>
+                        <button class="btn btn-small btn-danger" onclick="deleteOutwardEntry('${entry.id}')">Delete</button>
+                    </td>
+                `;
+                outwardList.appendChild(row);
+            });
+        }
+
+        // DEVICE & RACK MANAGEMENT
+        function showDeviceRackForm() {
+            document.getElementById('deviceRackFormContainer').classList.remove('hidden');
+            document.getElementById('deviceRackForm').reset();
+            populateAssignDeviceSelect();
+        }
+
+        function hideDeviceRackForm() {
+            document.getElementById('deviceRackFormContainer').classList.add('hidden');
+        }
+
+        function loadAssignDeviceDetails() {
+            const assignDeviceSelect = document.getElementById('assignDeviceSelect');
+            const selectedId = assignDeviceSelect.value;
+            
+            if (!selectedId) {
+                document.getElementById('assignDeviceName').value = '';
+                document.getElementById('assignSerialNumber').value = '';
+                return;
+            }
+            
+            const entry = appData.inwardEntries.find(e => e.id === selectedId);
+            if (entry) {
+                document.getElementById('assignDeviceName').value = entry.deviceName;
+                document.getElementById('assignSerialNumber').value = entry.serialNumber;
+            }
+        }
+
+        function submitDeviceRackForm(event) {
+            event.preventDefault();
+            
+            const assignDeviceId = document.getElementById('assignDeviceSelect').value;
+            const rackNumber = document.getElementById('rackNumber').value;
+            const ruPosition = document.getElementById('ruPosition').value;
+            const ruHeight = document.getElementById('ruHeight').value;
+            const deviceStatus = document.getElementById('deviceStatus').value;
+            const rackLocation = document.getElementById('rackLocation').value;
+            
+            const inwardEntry = appData.inwardEntries.find(e => e.id === assignDeviceId);
+            if (!inwardEntry) {
+                alert('Invalid device selected');
+                return;
+            }
+            
+            const existingAssignment = appData.deviceRackAssignments.find(a => a.inwardId === assignDeviceId && a.status !== 'Removed');
+            if (existingAssignment) {
+                alert('Device is already assigned to a rack. Please remove it first.');
+                return;
+            }
+            
+            const assignment = {
+                id: 'RCK-' + Date.now(),
+                inwardId: assignDeviceId,
+                deviceName: inwardEntry.deviceName,
+                serialNumber: inwardEntry.serialNumber,
+                deviceImage: inwardEntry.deviceImage,
+                rackNumber: rackNumber,
+                ruPosition: parseInt(ruPosition),
+                ruHeight: parseInt(ruHeight),
+                deviceStatus: deviceStatus,
+                rackLocation: rackLocation,
+                assignedDate: new Date().toISOString(),
+                status: 'Active'
+            };
+            
+            appData.deviceRackAssignments.push(assignment);
+            saveData();
+            addLog('Device Assigned to Rack', inwardEntry.deviceName, `Rack: ${rackNumber}, Location: ${rackLocation}, RU: ${ruPosition}-${parseInt(ruPosition) + parseInt(ruHeight) - 1}`);
+            
+            hideDeviceRackForm();
+            loadDevicesList();
+            updateDashboard();
+            populateRackSelector();
+            alert('Device assigned to rack successfully!');
+        }
+
+        function loadDevicesList() {
+            const devicesList = document.getElementById('devicesList');
+            devicesList.innerHTML = '';
+            
+            if (appData.deviceRackAssignments.length === 0) {
+                devicesList.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: 2rem; color: #999;">No devices assigned to racks yet</td></tr>`;
+                return;
+            }
+            
+            appData.deviceRackAssignments.forEach(assignment => {
+                const row = document.createElement('tr');
+                const statusBadge = assignment.deviceStatus === 'active' ? 
+                    '<span class="badge badge-active">Active</span>' : 
+                    (assignment.deviceStatus === 'inactive' ? 
+                    '<span class="badge badge-inactive">Inactive</span>' :
+                    '<span class="badge badge-maintenance">Under Maintenance</span>');
+                
+                row.innerHTML = `
+                    <td><strong>${assignment.deviceName}</strong></td>
+                    <td>${assignment.serialNumber}</td>
+                    <td>${assignment.rackNumber}</td>
+                    <td>${assignment.ruPosition}</td>
+                    <td>${assignment.rackLocation || '-'}</td>
+                    <td>${statusBadge}</td>
+                    <td>${formatDate(assignment.assignedDate)}</td>
+                    <td>
+                        ${assignment.deviceImage ? `<a onclick="openImageModal('${assignment.deviceImage.replace(/'/g, "\\'")}')">View</a>` : 'No image'}
+                    </td>
+                    <td>
+                        <button class="btn btn-small btn-danger" onclick="removeDeviceFromRack('${assignment.id}')">Remove</button>
+                    </td>
+                `;
+                devicesList.appendChild(row);
+            });
+        }
+
+        function removeDeviceFromRack(id) {
+            if (confirm('Are you sure you want to remove this device from the rack?')) {
+                const assignment = appData.deviceRackAssignments.find(a => a.id === id);
+                if (assignment) {
+                    assignment.status = 'Removed';
+                    saveData();
+                    addLog('Device Removed from Rack', assignment.deviceName, `Rack: ${assignment.rackNumber}`);
+                    loadDevicesList();
+                    updateDashboard();
+                }
+            }
+        }
+
+        function populateRackSelector() {
+            const rackSelector = document.getElementById('rackSelector');
+            rackSelector.innerHTML = '<option value="">Choose a rack</option>';
+            
+            const racks = [...new Set(appData.deviceRackAssignments
+                .filter(a => a.status === 'Active')
+                .map(a => a.rackNumber))
+            ].sort();
+            
+            racks.forEach(rack => {
+                const option = document.createElement('option');
+                option.value = rack;
+                option.textContent = rack;
+                rackSelector.appendChild(option);
+            });
+        }
+
+        function displayRackLayout() {
+            const rackSelector = document.getElementById('rackSelector');
+            const selectedRack = rackSelector.value;
+            const visualization = document.getElementById('rackVisualization');
+            
+            visualization.innerHTML = '';
+            
+            if (!selectedRack) {
+                visualization.innerHTML = '<p style="text-align: center; color: #999;">Select a rack to view layout</p>';
+                return;
+            }
+            
+            const rackDevices = appData.deviceRackAssignments
+                .filter(a => a.rackNumber === selectedRack && a.status === 'Active')
+                .sort((a, b) => a.ruPosition - b.ruPosition);
+            
+            const rackDiv = document.createElement('div');
+            rackDiv.className = 'rack';
+            
+            const titleDiv = document.createElement('div');
+            titleDiv.className = 'rack-title';
+            titleDiv.textContent = `Rack: ${selectedRack}`;
+            rackDiv.appendChild(titleDiv);
+            
+            for (let ru = 42; ru >= 1; ru--) {
+                const deviceAtRu = rackDevices.find(d => d.ruPosition <= ru && ru < d.ruPosition + d.ruHeight);
+                
+                if (deviceAtRu && ru !== deviceAtRu.ruPosition) {
+                    continue;
+                }
+                
+                const unitDiv = document.createElement('div');
+                unitDiv.className = deviceAtRu ? 'rack-unit occupied' : 'rack-unit empty';
+                
+                if (deviceAtRu) {
+                    const ruRange = deviceAtRu.ruHeight > 1 ? 
+                        `${deviceAtRu.ruPosition}-${deviceAtRu.ruPosition + deviceAtRu.ruHeight - 1}` : 
+                        deviceAtRu.ruPosition;
+                    
+                    unitDiv.innerHTML = `
+                        <div>
+                            <div class="ru-label">RU ${ruRange}</div>
+                            <div style="font-size: 0.85rem; font-weight: 500;">${deviceAtRu.deviceName}</div>
+                            <div style="font-size: 0.75rem; color: #666;">${deviceAtRu.serialNumber}</div>
+                            <div style="font-size: 0.75rem; color: #667eea;">${deviceAtRu.rackLocation || ''}</div>
+                        </div>
+                        <div>
+                            ${deviceAtRu.deviceImage ? `<a onclick="openImageModal('${deviceAtRu.deviceImage.replace(/'/g, "\\'")}'" style="color: #667eea; cursor: pointer; text-decoration: underline;">View</a>` : ''}
+                        </div>
+                    `;
+                } else {
+                    unitDiv.innerHTML = `
+                        <div>
+                            <span class="ru-label">RU ${ru}</span>
+                            <span style="color: #999;">Empty</span>
+                        </div>
+                    `;
+                }
+                
+                rackDiv.appendChild(unitDiv);
+            }
+            
+            visualization.appendChild(rackDiv);
+        }
+
+        // CABLE MANAGEMENT
+        function showCableForm() {
+            document.getElementById('cableFormContainer').classList.remove('hidden');
+            document.getElementById('cableForm').reset();
+            setTodayDate();
+        }
+
+        function hideCableForm() {
+            document.getElementById('cableFormContainer').classList.add('hidden');
+        }
+
+        function submitCableForm(event) {
+            event.preventDefault();
+            
+            const cableType = document.getElementById('cableType').value;
+            const cableId = document.getElementById('cableId').value;
+            const cableLength = document.getElementById('cableLength').value;
+            const cableColor = document.getElementById('cableColor').value;
+            const cableFromLocation = document.getElementById('cableFromLocation').value;
+            const cableToLocation = document.getElementById('cableToLocation').value;
+            const cableLocation = document.getElementById('cableLocation').value;
+            const cableStatus = document.getElementById('cableStatus').value;
+            const installationDate = document.getElementById('installationDate').value;
+            const cableNotes = document.getElementById('cableNotes').value;
+            
+            const cableEntry = {
+                id: 'CBL-' + Date.now(),
+                cableType: cableType,
+                cableId: cableId,
+                cableLength: cableLength,
+                cableColor: cableColor,
+                cableFromLocation: cableFromLocation,
+                cableToLocation: cableToLocation,
+                cableLocation: cableLocation,
+                cableStatus: cableStatus,
+                installationDate: installationDate,
+                cableNotes: cableNotes,
+                recordedDate: new Date().toISOString()
+            };
+            
+            appData.cableInventory.push(cableEntry);
+            saveData();
+            addLog('Cable Added', cableId, `Type: ${cableType}, From: ${cableFromLocation}, To: ${cableToLocation}, Location: ${cableLocation}`);
+            
+            hideCableForm();
+            loadCableList();
+            updateDashboard();
+            alert('Cable entry recorded successfully!');
+        }
+
+        function loadCableList() {
+            const cableList = document.getElementById('cableList');
+            cableList.innerHTML = '';
+            
+            if (appData.cableInventory.length === 0) {
+                cableList.innerHTML = `<tr><td colspan="10" style="text-align: center; padding: 2rem; color: #999;">No cable entries yet</td></tr>`;
+                return;
+            }
+            
+            appData.cableInventory.forEach(cable => {
+                const row = document.createElement('tr');
+                const statusBadge = cable.cableStatus === 'active' ? 
+                    '<span class="badge badge-active">Active</span>' : 
+                    (cable.cableStatus === 'spare' ? 
+                    '<span class="badge" style="background-color: #bee3f8; color: #2c5282;">Spare</span>' :
+                    (cable.cableStatus === 'damaged' ? 
+                    '<span class="badge badge-inactive">Damaged</span>' :
+                    '<span class="badge" style="background-color: #e2e8f0; color: #4a5568;">Decommissioned</span>'));
+                
+                row.innerHTML = `
+                    <td><strong>${cable.cableId}</strong></td>
+                    <td>${cable.cableType}</td>
+                    <td>${cable.cableLength}m</td>
+                    <td>${cable.cableColor || '-'}</td>
+                    <td>${cable.cableFromLocation}</td>
+                    <td>${cable.cableToLocation}</td>
+                    <td>${cable.cableLocation}</td>
+                    <td>${statusBadge}</td>
+                    <td>${formatDate(cable.installationDate)}</td>
+                    <td>
+                        <button class="btn btn-small btn-danger" onclick="deleteCableEntry('${cable.id}')">Delete</button>
+                    </td>
+                `;
+                cableList.appendChild(row);
+            });
+        }
+
+        function deleteCableEntry(id) {
+            if (confirm('Are you sure you want to delete this cable entry?')) {
+                const index = appData.cableInventory.findIndex(c => c.id === id);
+                if (index > -1) {
+                    const cable = appData.cableInventory[index];
+                    appData.cableInventory.splice(index, 1);
+                    saveData();
+                    addLog('Cable Deleted', cable.cableId, `Type: ${cable.cableType}`);
+                    loadCableList();
+                    updateDashboard();
+                }
+            }
+        }
+
+        // LOGS MANAGEMENT
+        function loadLogsList() {
+            const logsList = document.getElementById('logsList');
+            logsList.innerHTML = '';
+            
+            if (appData.activityLogs.length === 0) {
+                logsList.innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 2rem; color: #999;">No activity logs yet</td></tr>`;
+                return;
+            }
+            
+            appData.activityLogs.forEach(log => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${formatDateTime(log.timestamp)}</td>
+                    <td>
+                        <span class="badge" style="background-color: #e2e8f0; color: #2d3748;">
+                            ${log.actionType}
+                        </span>
+                    </td>
+                    <td><strong>${log.device}</strong></td>
+                    <td>${log.details}</td>
+                    <td>${log.user}</td>
+                `;
+                logsList.appendChild(row);
+            });
+        }
+
+        function filterLogs() {
+            const startDate = document.getElementById('logFilterStartDate').value;
+            const endDate = document.getElementById('logFilterEndDate').value;
+            const logsList = document.getElementById('logsList');
+            logsList.innerHTML = '';
+            
+            if (!startDate || !endDate) {
+                alert('Please select both start and end dates');
+                loadLogsList();
+                return;
+            }
+            
+            const start = new Date(startDate);
+            const end = new Date(endDate);
+            end.setHours(23, 59, 59, 999);
+            
+            const filteredLogs = appData.activityLogs.filter(log => {
+                const logDate = new Date(log.timestamp);
+                return logDate >= start && logDate <= end;
+            });
+            
+            if (filteredLogs.length === 0) {
+                logsList.innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 2rem; color: #999;">No logs found for the selected date range</td></tr>`;
+                return;
+            }
+            
+            filteredLogs.forEach(log => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${formatDateTime(log.timestamp)}</td>
+                    <td>
+                        <span class="badge" style="background-color: #e2e8f0; color: #2d3748;">
+                            ${log.actionType}
+                        </span>
+                    </td>
+                    <td><strong>${log.device}</strong></td>
+                    <td>${log.details}</td>
+                    <td>${log.user}</td>
+                `;
+                logsList.appendChild(row);
+            });
+        }
+
+        function exportLogs() {
+            const startDate = document.getElementById('logFilterStartDate').value;
+            const endDate = document.getElementById('logFilterEndDate').value;
+            
+            let logsToExport = appData.activityLogs;
+            
+            if (startDate && endDate) {
+                const start = new Date(startDate);
+                const end = new Date(endDate);
+                end.setHours(23, 59, 59, 999);
+                
+                logsToExport = appData.activityLogs.filter(log => {
+                    const logDate = new Date(log.timestamp);
+                    return logDate >= start && logDate <= end;
+                });
+            }
+            
+            const exportData = logsToExport.map(log => ({
+                'Date & Time': formatDateTime(log.timestamp),
+                'Action Type': log.actionType,
+                'Device/Cable': log.device,
+                'Details': log.details,
+                'User': log.user
+            }));
+            
+            const filename = `Activity-Log-${new Date().toISOString().split('T')[0]}.csv`;
+            exportToCSV(exportData, filename);
+        }
+    </script>
+</body>
+</html>
